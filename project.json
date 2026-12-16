@@ -1,0 +1,80 @@
+{
+  "title": "Midnight Dino — Pixel Desert",
+  "description": "Pixel-art starry night wallpaper with blinking stars, drifting clouds, and adjustable shooting stars.",
+  "type": "web",
+  "file": "index.html",
+  "visibility": "private",
+  "tags": ["Relaxing", "Pixel Art"],
+  "general": {
+    "properties": {
+      "speed": {
+        "order": 0,
+        "text": "Animation Speed",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 3.0,
+        "fraction": true,
+        "precision": 2
+      },
+      "cloudspeed": {
+        "order": 1,
+        "text": "Cloud Speed",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.0,
+        "max": 4.0,
+        "fraction": true,
+        "precision": 2
+      },
+      "stars": {
+        "order": 2,
+        "text": "Star Density",
+        "type": "slider",
+        "value": 1.45,
+        "min": 0.0,
+        "max": 4.0,
+        "fraction": true,
+        "precision": 2
+      },
+      "meteorfreq": {
+        "order": 3,
+        "text": "Shooting Star Frequency",
+        "type": "slider",
+        "value": 1.35,
+        "min": 0.0,
+        "max": 4.0,
+        "fraction": true,
+        "precision": 2
+      },
+      "meteorspeed": {
+        "order": 4,
+        "text": "Shooting Star Speed",
+        "type": "slider",
+        "value": 1.15,
+        "min": 0.15,
+        "max": 4.0,
+        "fraction": true,
+        "precision": 2
+      },
+      "starblink": {
+        "order": 5,
+        "text": "Blinking Stars",
+        "type": "bool",
+        "value": true
+      },
+      "meteors": {
+        "order": 6,
+        "text": "Enable Shooting Stars",
+        "type": "bool",
+        "value": true
+      },
+      "clouds": {
+        "order": 7,
+        "text": "Move Clouds",
+        "type": "bool",
+        "value": true
+      }
+    }
+  }
+}

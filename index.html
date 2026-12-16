@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Midnight Dino — Pixel Desert</title>
+  <style>
+    :root { color-scheme: dark; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+    #wallpaper { display: block; width: 100%; height: 100%; background: #000; image-rendering: pixelated; image-rendering: crisp-edges; }
+  </style>
+</head>
+<body>
+  <canvas id="wallpaper" aria-label="Animated monochrome pixel-art dinosaur beneath a starry sky"></canvas>
+  <script>
+  'use strict';
+
+  const CONFIG = {
+    pixelHeight: 540,
+    horizon: 0.754,
+    animationSpeed: 1,
+    cloudSpeed: 1,
+    starsBlink: true,
+    starDensity: 1.45,
+    showMeteors: true,
+    meteorFrequency: 1.35,
+    meteorSpeed: 1.15,
+    cloudsMove: true,
+    dinoBreathes: true,
+    background: '#000000',
+    fg: '#eceaeb'
+  };
+
+  const SPRITE_DATA = {"dino":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFkAAABeCAYAAABIDrgXAAABU0lEQVR42u3dOxLCMAwAUWA4AnD/8wF3gIIuhbFjO7GVty3djmajEb/TCYjAmYIf7+frk3r99rivdnWhtz8kk6zJoZpbS6rZJlkuSMbRmty7uTWNNslyQTIyuWqwSZYLkKzJo7G8PbRsvkmWC5KRSfbtYtmomve8Iu7J7slyQTJ67smjNW/0BqeeWSZZLkhG6Z5c27zee/PeTS5psEmWC5LRek9G+plQ8gwyyXJBMmZv8kz3YpMsFyQjWpMjNdgkywXJWEmze/Ls9LyHm2S5IBmz7cmRGmyS5YJkkEwyySB5etwuNtijTbJckIzSJi+J3uiazxubZLkgGVs3OVqj9/wuuEkmmWRkEvY9vr1/j8Mkk0wyeu7Jo+/NIzXYJJNMMo62J4/cYJNMMskYvcn/Gtrz//BMslyA5OhN7vkb8CYZJJN8UJrtnqVNrm262wVIJjkgX5gNaUQry6l2AAAAAElFTkSuQmCC","cactus_left":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADoAAABDCAYAAADNlhYhAAAAsklEQVR42u3ZSxJFMBAFUJQlYP/rwx6YKhN/SXPu7I3UqfSVlygKkZApn37A2A/T8nfTtWUKaPWXFQXV0YOd3MpbnTW6oEFTR9kHrSioju7bB6N21uiCfnUfTZ273glGF1RH3znPnu2s0QUFBQUFzXEfPXqPa0VBQa91dP3fMUoHrSjoR3P5TjZ1h51HQXU0r8661wV1Hk2bp763Gl1QHc2rk0YXFBQUFBQUFBQUFBQ068zC1jBNwU2gMQAAAABJRU5ErkJggg==","cactus_right":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD4AAABECAYAAADZeIbjAAAAuElEQVR42u3aQRJDMBSAYYwj4P7nwx3YWiEjiZDv7bpqv3n5q0ybxhjz52lzv+E6L9vx9TCN7RvwrtaNg2s8cdNXk6t5Rx28kum/9oFj/Q5w1ME1XmbTsZp31ME1Xvb9tI2Dg8dpPNV11MbBwcHBwcH/dz8e+hzexsHBv9V46HiuDg5+Opd95Lquxm7YxsHB7zWeu3n/gQEHf7fx1N8BGgcHL7vxp81rHBwcHBwcHBwcHBwcHLyC2QEj9TQHsMAxgAAAAABJRU5ErkJggg==","cloud_big":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPEAAABYCAYAAAAk2BEvAAABi0lEQVR42u3cUQ6CMBAFQDTeVY6Ep9V/EoJtaJduZw4gRvuyfVZYFgAAAJjTw0dApPW9flu+/vbZ0q/xp2UEQgwIMaATM2Tnbd1Zo69vEgNCDEIM6MRc1+Hu1ulG75z79z9iRzaJwXYaEGKg2stHMHbHbd3pZjhnNYkBIQaEGKalzzTuwL07Y+n1dd57fX8mMdhOA0IMdOWcOFmH2l9f5zWJASEGhBjQiWel85rEgBADQgwc0pcKZXgmE7m+b5MYbKcBIQaqOSc+6UBgEgNCDAgxpDXdGaf7aylZH56xBQgxIMSgE+s4WB8mMSDEgBBDQv47zVSddy/DbyQmMQgxIMRAteH6QOn9vs6FdV6TGBBiQIiBA+HnxDouLdfLDOvVJAbbaUCIgWrN9+vO8cjUoUvXa4/1bxKD7TQgxMB9OrFnWkHfvJjEYDsNCDEQ14l1YIjtyCYx2E4DQgwIMQgxIMSAEAOFTs+g3A8Mcf45NzaJwXYaEGLguk4c/Vxf4JhODLbTgBADAAAAwAV+v2WYoBtSR/oAAAAASUVORK5CYII=","cloud_flat":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKwAAAAlCAYAAADfjgLIAAAAqUlEQVR42u3bOw6AIBBAQfVunJrDaWtFggSyizOtjZ/N5kXjcQAAADDN6RbkVEq5W8drrVs+28ujx8CCgQUNm6ZJext118a1YTGwYGBBw+Zp0tXnF7VxbVgkARhYWNmwvU03anaD7f4tP+r12bBIAjCwMNKw2d8zRm/k7I07637ZsEgCMLDQati//jNE7Oa1YZEEYGDh3bCrv/XDl6a1YZEEYGABAAASegA8ozgyr5PURgAAAABJRU5ErkJggg==","cloud_rolling":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJwAAABECAYAAAB01VwPAAABFElEQVR42u3cQQ6CMBAFUDDcFY4Ep8U9MTakM7TW99ZqbPMz/QFlmgAAAL6YR17ctm5nzfv3Y59FJNbLFiBwCBzocIXOVtvB7nZAnc+EQ+AQONDhnu9so30fEw6BswUIHDqczqbTmXAIHAgc3VhsQZ5rZ9PpTDgEDoGDIK5jWZ8Jh8CBwCFwIHAIHAIH+dxLbah0r7X0+pLozzPhcKSCwNEN/2kYaP1396fFfppwOFIROBivw3keW9tO+0SnM+FwpCJwECL1Xmp2J/v363K/uF4TDoFD4CBE6O+rWncMz+7ofz9NOBypCBzkdzidiOg8mHA4UhE4iO9wOhvZnc6Ew5GKwEF+h4ManzqdCYcjFYEDAKAfb3tVedKyQw1wAAAAAElFTkSuQmCC","cloud_small":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHMAAAAnCAYAAAA8XHcHAAAAq0lEQVR42u3XSxJFMBAFUFH2ypJYLXMDn5JEh3OmT3kqt7pvpesAAH4mvf0B0zitR7/Py5zEdE3vCISJMGm6M592Yu5O/XJHm0xrFmHSVmfuOyl3B919f+nnTSbCRJg6M0pHvn1vPHv/mZrnYTKtWYRJrM5s7R4WrdNL/r/JtGYRJkUNX+vIaPbnVfLeajKtWYRJ3XumjoztKB+Tac0iTGLdMzGZCBNhAoSxAUPhTD/KK3cTAAAAAElFTkSuQmCC"};
+
+  const sprites = {};
+  for (const [key, url] of Object.entries(SPRITE_DATA)) {
+    const image = new Image();
+    image.src = url;
+    sprites[key] = image;
+  }
+
+  const canvas = document.getElementById('wallpaper');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  let W = 960, H = CONFIG.pixelHeight, ground = 407;
+  let stars = [], sparkles = [], soil = [], clumps = [], clouds = [], meteors = [];
+  let wallclock = 0, cloudClock = 0, previous = 0, lastPaint = 0, nextMeteor = 2.8;
+  let paused = false, speed = CONFIG.animationSpeed;
+
+  function randomGenerator(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      x ^= x + Math.imul(x ^ (x >>> 7), 61 | x);
+      return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const between = (a,b,rng) => a + rng() * (b-a);
+  const pixel = (x,y,w,h,color) => { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); };
+
+  function rebuild() {
+    H = CONFIG.pixelHeight;
+    W = Math.max(240, Math.round(H * window.innerWidth / Math.max(1,window.innerHeight)));
+    canvas.width = W;
+    canvas.height = H;
+    ground = Math.round(H * CONFIG.horizon);
+    ctx.imageSmoothingEnabled = false;
+
+    const rng = randomGenerator(0xBADA55);
+    stars = [];
+    const count = Math.max(0, Math.round(W * ground * 0.00019 * CONFIG.starDensity));
+    for (let i=0; i<count; i++) {
+      const x = Math.floor(between(6, W-6, rng));
+      const y = Math.floor(between(8, ground-18, rng));
+      stars.push({
+        x, y,
+        size: rng() > 0.92 ? 2 : 1,
+        brightness: rng() > 0.58 ? '#eceaeb' : (rng() > 0.45 ? '#9a999a' : '#5a595b'),
+        pulse: between(0.55, 2.25, rng),
+        phase: between(0, Math.PI * 2, rng),
+        blink: rng() < 0.42,
+        depth: between(0.15, 1, rng)
+      });
+    }
+
+    sparkles = [
+      {x:0.845,y:0.078,size:8,color:'#eceaeb',f:0.60,p:0.2},
+      {x:0.365,y:0.125,size:9,color:'#414141',f:0.4,p:2.4},
+      {x:0.105,y:0.355,size:8,color:'#777577',f:0.65,p:0.7},
+      {x:0.577,y:0.678,size:7,color:'#eceaeb',f:0.7,p:1.5},
+      {x:0.944,y:0.486,size:8,color:'#6c6c6c',f:0.6,p:2.8},
+      {x:0.045,y:0.898,size:7,color:'#424242',f:0.4,p:1.2},
+      {x:0.722,y:0.22,size:5,color:'#515151',f:0.8,p:1.6}
+    ];
+
+    soil = [];
+    for (let i=0, n=Math.floor(W * 0.082); i<n; i++) {
+      soil.push({
+        x: Math.floor(between(0, W, rng)),
+        y: Math.floor(between(ground + 10, H - 4, rng)),
+        w: rng() > 0.91 ? 5 : (rng() > 0.64 ? 3 : 2),
+        c: rng() > 0.23 ? '#292929' : '#161616'
+      });
+    }
+
+    clumps = [];
+    for (let i=0, n=Math.floor(W / 35); i<n; i++) {
+      clumps.push({
+        x: Math.floor(between(0, W, rng)),
+        y: Math.floor(between(ground + 6, H - 9, rng)),
+        w: Math.floor(between(4, 15, rng)),
+        c: rng() > 0.38 ? '#525252' : '#393939'
+      });
+    }
+
+    clouds = [
+      {kind:'cloud_big',x: W*.035, y:H*.45, scale:.72, drift:.55, alpha:.84},
+      {kind:'cloud_flat',x: W*.64, y:H*.47, scale:.82, drift:.32, alpha:.86},
+      {kind:'cloud_rolling',x: W*.76, y:H*.56, scale:.70, drift:.54, alpha:.77},
+      {kind:'cloud_small',x: W*.35, y:H*.62, scale:.70, drift:.40, alpha:.80},
+      {kind:'cloud_big',x: W*.97, y:H*.34, scale:.54, drift:.42, alpha:.43},
+      {kind:'cloud_small',x: W*.06, y:H*.65, scale:.57, drift:.38, alpha:.43},
+    ];
+  }
+
+  function drawSparkle(s,t) {
+    const x = Math.round(s.x * W), y = Math.round(s.y * H);
+    const wave = 0.5 + 0.5 * Math.sin(t * (1.1 + s.f) + s.p);
+    const a = CONFIG.starsBlink ? 0.10 + 0.90 * Math.pow(wave, 2.6) : 1;
+    ctx.globalAlpha = a;
+    const unit = Math.max(1, Math.round(s.size / 4));
+    const arm = s.size;
+    pixel(x - Math.floor(unit / 2), y - arm, unit, arm * 2 + 1, s.color);
+    pixel(x - arm, y - Math.floor(unit / 2), arm * 2 + 1, unit, s.color);
+    pixel(x - Math.ceil(unit / 2), y - Math.ceil(unit / 2), unit + 1, unit + 1, s.color);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSky(t) {
+    ctx.fillStyle = CONFIG.background;
+    ctx.fillRect(0, 0, W, H);
+    for (const s of stars) {
+      const glow = 0.5 + 0.5 * Math.sin(t * s.pulse + s.phase);
+      ctx.globalAlpha = CONFIG.starsBlink
+        ? (s.blink ? Math.pow(glow, 4.2) : 0.20 + 0.80 * Math.pow(glow, 1.85))
+        : 1;
+      pixel(s.x, s.y, s.size, s.size, s.brightness);
+    }
+    ctx.globalAlpha = 1;
+    for (const s of sparkles) if (s.y * H < ground - 10) drawSparkle(s, t);
+  }
+
+  function drawClouds(t) {
+    for (const c of clouds) {
+      const img = sprites[c.kind];
+      if (!img || !img.complete || !img.naturalWidth) continue;
+      const width = Math.round(img.width * c.scale), height = Math.round(img.height * c.scale);
+      const period = W + width * 2 + 140;
+      let x = Math.floor(c.x - (CONFIG.cloudsMove ? t * c.drift * 12 : 0));
+      x = ((x + width + 60) % period + period) % period - width - 60;
+      ctx.globalAlpha = c.alpha;
+      ctx.drawImage(img, x, Math.floor(c.y), width, height);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawTinyPlant(x,y,shade='#494949',scale=1) {
+    pixel(x,y-16*scale,2*scale,16*scale,shade);
+    pixel(x-4*scale,y-12*scale,3*scale,3*scale,shade);
+    pixel(x-5*scale,y-17*scale,2*scale,6*scale,shade);
+    pixel(x+2*scale,y-7*scale,4*scale,2*scale,shade);
+    pixel(x+5*scale,y-11*scale,2*scale,6*scale,shade);
+  }
+
+  function drawWhitePlant(imgName,x,scale=0.53) {
+    const img=sprites[imgName];
+    if(!img || !img.complete || !img.naturalWidth) return;
+    const width=Math.round(img.width*scale),height=Math.round(img.height*scale);
+    ctx.drawImage(img,Math.round(x),ground-height+1,width,height);
+  }
+
+  function drawGround() {
+    pixel(0,ground,W,2,CONFIG.fg);
+    const segments = [
+      [.035,.022,9],[.094,.036,14],[.191,.048,18],[.257,.035,9],
+      [.327,.037,16],[.417,.03,12],[.505,.047,9],[.622,.03,18],
+      [.737,.071,10],[.854,.044,14],[.934,.031,18]
+    ];
+    for (const [x,width,off] of segments) pixel(W*x,ground+off,W*width,2,CONFIG.fg);
+    for(const c of clumps) pixel(c.x,c.y,c.w,2,c.c);
+    for(const dot of soil) pixel(dot.x,dot.y,dot.w,2,dot.c);
+  }
+
+  function drawScene(t) {
+    drawTinyPlant(Math.floor(W*.058),ground,'#545454',1.0);
+    drawTinyPlant(Math.floor(W*.17),ground,'#292929',.75);
+    drawTinyPlant(Math.floor(W*.49),ground,'#4a4a4a',.85);
+    drawTinyPlant(Math.floor(W*.62),ground,'#333333',.7);
+    drawTinyPlant(Math.floor(W*.79),ground,'#505050',.9);
+    drawTinyPlant(Math.floor(W*.95),ground,'#333333',.85);
+
+    drawWhitePlant('cactus_left',W*.365,.56);
+    drawWhitePlant('cactus_right',W*.877,.57);
+
+    const dino=sprites.dino;
+    if(dino && dino.complete && dino.naturalWidth) {
+      const scale=.55;
+      const w=Math.round(dino.width*scale),h=Math.round(dino.height*scale);
+      const x=Math.round(W*.205), breathing=CONFIG.dinoBreathes ? Math.round(Math.sin(t*1.35)*.52) : 0;
+      const y=ground-h+1+breathing;
+      ctx.drawImage(dino,x,y,w,h);
+      if(t%8.7 > 8.55) pixel(x+Math.round(66*scale),y+Math.round(18*scale),3,2,CONFIG.fg);
+    }
+    drawGround();
+  }
+
+  function scheduleNextMeteor() {
+    const clamped = Math.max(0, CONFIG.meteorFrequency);
+    if (!CONFIG.showMeteors || clamped <= 0) {
+      nextMeteor = Infinity;
+      return;
+    }
+    const spacingMin = Math.max(0.35, 5.4 / clamped);
+    const spacingMax = Math.max(spacingMin + 0.1, 11.2 / clamped);
+    const rng = randomGenerator(((wallclock * 1000) | 0) ^ 0x51A7);
+    nextMeteor = wallclock + between(spacingMin, spacingMax, rng);
+  }
+
+  function spawnMeteor() {
+    const rng = randomGenerator((((wallclock * 100000) | 0) ^ meteors.length ^ 0x77E1));
+    const speedScale = Math.max(0.15, CONFIG.meteorSpeed);
+    meteors.push({
+      x: between(W * 0.12, W * 0.96, rng),
+      y: between(18, ground * 0.58, rng),
+      life: 0,
+      age: 0,
+      speed: between(90, 145, rng) * speedScale,
+      size: between(16, 28, rng),
+      opacity: between(0.72, 1, rng)
+    });
+  }
+
+  function drawMeteors(dt) {
+    for (let i = meteors.length - 1; i >= 0; i--) {
+      const m = meteors[i];
+      m.life += dt;
+      m.age += dt;
+      m.x -= m.speed * dt;
+      m.y += m.speed * dt;
+      if (m.life > 0.82 || m.y > ground - 28 || m.x < -m.size) {
+        meteors.splice(i, 1);
+        continue;
+      }
+      const fade = Math.min(1, m.life * 8.5) * Math.min(1, (0.82 - m.life) * 3.8);
+      ctx.globalAlpha = fade * m.opacity;
+      for (let j = 0; j < m.size; j += 2) {
+        pixel(m.x + j, m.y - j, 2, 2, j < 6 ? '#a5a4a5' : CONFIG.fg);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function draw(t,dt) {
+    drawSky(t);
+    drawClouds(cloudClock);
+    drawScene(t);
+    drawMeteors(dt);
+  }
+
+  function applyNumber(value, min, max, fallback) {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+  }
+
+  function applyBool(value, fallback) {
+    if (typeof value === 'boolean') return value;
+    if (typeof value === 'number') return value !== 0;
+    if (typeof value === 'string') {
+      const v = value.toLowerCase();
+      if (v === 'true' || v === '1') return true;
+      if (v === 'false' || v === '0') return false;
+    }
+    return fallback;
+  }
+
+  function tick(timestamp) {
+    requestAnimationFrame(tick);
+    if (timestamp - lastPaint < 1000 / 30) return;
+    const delta = previous ? Math.min(0.08, (timestamp - previous) / 1000) : 0;
+    previous = timestamp;
+    lastPaint = timestamp;
+    if (!paused && !document.hidden) {
+      const dt = delta * speed;
+      wallclock += dt;
+      cloudClock += dt * CONFIG.cloudSpeed;
+      while (CONFIG.showMeteors && speed > 0 && wallclock >= nextMeteor) {
+        spawnMeteor();
+        scheduleNextMeteor();
+      }
+      draw(wallclock, dt);
+    }
+  }
+
+  window.wallpaperPropertyListener = {
+    applyUserProperties: function(props) {
+      if (props.speed) speed = applyNumber(props.speed.value, 0, 3, speed);
+      if (props.meteors) {
+        CONFIG.showMeteors = applyBool(props.meteors.value, CONFIG.showMeteors);
+        if (!CONFIG.showMeteors) {
+          meteors.length = 0;
+          nextMeteor = Infinity;
+        } else if (!Number.isFinite(nextMeteor) || nextMeteor === Infinity) {
+          scheduleNextMeteor();
+        }
+      }
+      if (props.clouds) CONFIG.cloudsMove = applyBool(props.clouds.value, CONFIG.cloudsMove);
+      if (props.cloudspeed) CONFIG.cloudSpeed = applyNumber(props.cloudspeed.value, 0, 4, CONFIG.cloudSpeed);
+      if (props.starblink) CONFIG.starsBlink = applyBool(props.starblink.value, CONFIG.starsBlink);
+      if (props.stars) {
+        CONFIG.starDensity = applyNumber(props.stars.value, 0, 4, CONFIG.starDensity);
+        rebuild();
+      }
+      if (props.meteorfreq) {
+        CONFIG.meteorFrequency = applyNumber(props.meteorfreq.value, 0, 4, CONFIG.meteorFrequency);
+        scheduleNextMeteor();
+      }
+      if (props.meteorspeed) {
+        CONFIG.meteorSpeed = applyNumber(props.meteorspeed.value, 0.15, 4, CONFIG.meteorSpeed);
+      }
+    }
+  };
+
+  window.addEventListener('resize', rebuild);
+  document.addEventListener('visibilitychange',()=>{previous=0;});
+  window.addEventListener('keydown',(e)=>{
+    if(e.key==='p'||e.key==='P') paused=!paused;
+    if(e.key==='m'||e.key==='M') {
+      CONFIG.showMeteors=!CONFIG.showMeteors;
+      if(!CONFIG.showMeteors) { meteors.length=0; nextMeteor=Infinity; }
+      else scheduleNextMeteor();
+    }
+    if(e.key==='b'||e.key==='B') CONFIG.starsBlink=!CONFIG.starsBlink;
+    if(e.key==='[') CONFIG.cloudSpeed=Math.max(0,Math.round((CONFIG.cloudSpeed-.25)*100)/100);
+    if(e.key===']') CONFIG.cloudSpeed=Math.min(4,Math.round((CONFIG.cloudSpeed+.25)*100)/100);
+    if(e.key==='+'||e.key==='=') speed=Math.min(3,speed+.25);
+    if(e.key==='-') speed=Math.max(0,speed-.25);
+  });
+
+  rebuild();
+  scheduleNextMeteor();
+  draw(0,0);
+  for(const img of Object.values(sprites)) img.addEventListener('load',()=>draw(wallclock,0));
+  requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
